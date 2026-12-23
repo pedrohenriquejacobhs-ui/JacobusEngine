@@ -531,6 +531,7 @@ class TitleState extends MusicBeatState
 				case 4:
 					addMoreText('Shadow Mario', 40);
 					addMoreText('Riveren', 40);
+					addMoreText('Jacobus Engine adaptation', 40);
 				case 5:
 					deleteCoolText();
 				case 6:

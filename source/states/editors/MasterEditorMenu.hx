@@ -13,7 +13,8 @@ class MasterEditorMenu extends MusicBeatState
 		'Chart Editor',
 		'Character Editor',
 		'Stage Editor',
-		'Week Editor',
+		'Jacobus Week Editor',
+		'Jacobus Sprite Editor',
 		'Menu Character Editor',
 		'Dialogue Editor',
 		'Dialogue Portrait Editor',
@@ -116,8 +117,10 @@ class MasterEditorMenu extends MusicBeatState
 					LoadingState.loadAndSwitchState(new CharacterEditorState(Character.DEFAULT_CHARACTER, false));
 				case 'Stage Editor':
 					LoadingState.loadAndSwitchState(new StageEditorState());
-				case 'Week Editor':
-					MusicBeatState.switchState(new WeekEditorState());
+				case 'Jacobus Week Editor':
+					MusicBeatState.switchState(new JacobusWeekEditorState());
+				case 'Jacobus Sprite Editor':
+					MusicBeatState.switchState(new SpriteEditorState());
 				case 'Menu Character Editor':
 					MusicBeatState.switchState(new MenuCharacterEditorState());
 				case 'Dialogue Editor':

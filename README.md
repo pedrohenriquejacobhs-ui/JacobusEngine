@@ -1,3 +1,37 @@
+# Jacobus Engine
+
+**Version:** 0.1.0 Alpha | **Platform:** Android | **Slogan:** Your rhythm. Your rules.
+
+Jacobus Engine is an Android-focused adaptation of Psych Engine 1.0.4 and
+Psych-Engine-1.0.4-Mobile. Existing gameplay, mod support, and editors are
+retained; upstream credits and the Apache 2.0 license remain in this project.
+
+## Android build
+
+GitHub Actions builds Android APKs on pushes, pull requests, and manual
+workflow dispatches. The APK is published as the `JacobusEngine-Android-0.1.0-alpha`
+workflow artifact. This build omits Discord Rich Presence because its Android
+RPC library is not publicly available; Lua and HScript remain enabled.
+
+The mobile adaptation's latest published release checked for this milestone is
+`1.0.0-beta` (2026-10-22); no later stable release was found.
+
+## Jacobus editors
+
+The master editor menu includes:
+
+- **Jacobus Sprite Editor:** native Android image selection for PNG, JPG and
+  WebP; center crop, scale, offsets, frame count, frame rate, animated preview,
+  editable-copy export and Sparrow XML generation.
+- **Jacobus Week Editor:** the complete Psych Week Editor with additional
+  banner import, custom-week deletion and original-week restoration controls.
+
+Imported images are decoded through Android's native document picker and saved
+outside the original assets. Original asset restoration is available through
+`OriginalAssetBackup.hx`.
+
+---
+
 ![PsychionalEngineLogo](docs/img/PsychEngineLogoTweak.png)
 
 Engine originally used on [Mind Games Mod](https://gamebanana.com/mods/301107), intended to be a fix for the vanilla version's many issues while keeping the casual play aspect of it. Also aiming to be an easier alternative to newbie coders.

@@ -2,36 +2,37 @@ package mobile.backend.java;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.app.ProgressDialog;
+import android.database.Cursor;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.OpenableColumns;
+import android.util.Base64;
+
 import org.haxe.extension.Extension;
-import java.io.OutputStream;
-import java.io.InputStream;
+
 import java.io.ByteArrayOutputStream;
 import java.io.FileOutputStream;
-import java.net.URL;
-import android.util.Log;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.URL;
 
 /**
- * * @Authors LumiCoder, (FNF BR) and StarNova, (Cream.BR)
- * 
- * @version: 0.1.6
- **/
+ * Native Android file and image picker used by Psych and Jacobus editors.
+ * Original authors: LumiCoder (FNF BR) and StarNova (Cream.BR).
+ */
 public class FileUtils extends Extension {
-
     private static final int CREATE_FILE_CODE = 1024;
     private static final int PICK_FILE_CODE = 1025;
-    private static boolean downloadSuccess = false;
-    private static boolean isFinished = false;
+    private static final int PICK_IMAGE_CODE = 1026;
+
     private static String contentToSave = "";
     private static String saveFileName = "";
-
     public static org.haxe.lime.HaxeObject callbackObject;
 
-    public static void saveFile(final String fileName, final String data, final org.haxe.lime.HaxeObject callback) {
+    public static void saveFile(final String fileName, final String data,
+                                final org.haxe.lime.HaxeObject callback) {
         if (data == null || data.isEmpty())
             return;
 
@@ -47,10 +48,8 @@ public class FileUtils extends Extension {
                     intent.addCategory(Intent.CATEGORY_OPENABLE);
                     intent.setType("application/json");
                     intent.putExtra(Intent.EXTRA_TITLE, fileName);
-
-                    if (Extension.mainActivity != null) {
+                    if (Extension.mainActivity != null)
                         Extension.mainActivity.startActivityForResult(intent, CREATE_FILE_CODE);
-                    }
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
@@ -58,7 +57,8 @@ public class FileUtils extends Extension {
         });
     }
 
-    public static void browseFiles(final String mimeType, final org.haxe.lime.HaxeObject callback) {
+    public static void browseFiles(final String mimeType,
+                                   final org.haxe.lime.HaxeObject callback) {
         callbackObject = callback;
         new Handler(Looper.getMainLooper()).post(new Runnable() {
             @Override
@@ -67,12 +67,32 @@ public class FileUtils extends Extension {
                     Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                     intent.addCategory(Intent.CATEGORY_OPENABLE);
                     intent.setType(mimeType != null ? mimeType : "*/*");
-
-                    if (Extension.mainActivity != null) {
+                    if (Extension.mainActivity != null)
                         Extension.mainActivity.startActivityForResult(intent, PICK_FILE_CODE);
-                    }
                 } catch (Exception e) {
                     e.printStackTrace();
+                }
+            }
+        });
+    }
+
+    public static void browseImages(final org.haxe.lime.HaxeObject callback) {
+        callbackObject = callback;
+        new Handler(Looper.getMainLooper()).post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("image/*");
+                    intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[] {
+                        "image/png", "image/jpeg", "image/webp"
+                    });
+                    if (Extension.mainActivity != null)
+                        Extension.mainActivity.startActivityForResult(intent, PICK_IMAGE_CODE);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    notifyCallback("onImageError", new Object[] {});
                 }
             }
         });
@@ -83,9 +103,8 @@ public class FileUtils extends Extension {
         if (requestCode == CREATE_FILE_CODE) {
             if (resultCode == Activity.RESULT_OK && data != null) {
                 Uri uri = data.getData();
-                if (uri != null) {
+                if (uri != null)
                     writeFileToUri(uri);
-                }
             } else {
                 contentToSave = "";
                 notifyCallback("onFileCancelled", new Object[] {});
@@ -96,11 +115,21 @@ public class FileUtils extends Extension {
         if (requestCode == PICK_FILE_CODE) {
             if (resultCode == Activity.RESULT_OK && data != null) {
                 Uri uri = data.getData();
-                if (uri != null && callbackObject != null) {
+                if (uri != null)
                     readBytesFromUri(uri);
-                }
             } else {
                 notifyCallback("onFileCancelled", new Object[] {});
+            }
+            return true;
+        }
+
+        if (requestCode == PICK_IMAGE_CODE) {
+            if (resultCode == Activity.RESULT_OK && data != null) {
+                Uri uri = data.getData();
+                if (uri != null)
+                    readImageFromUri(uri);
+            } else {
+                notifyCallback("onImageCancelled", new Object[] {});
             }
             return true;
         }
@@ -113,15 +142,12 @@ public class FileUtils extends Extension {
             @Override
             public void run() {
                 try {
-                    OutputStream fileOutputStream = Extension.mainActivity.getContentResolver().openOutputStream(uri);
-
-                    if (fileOutputStream != null) {
-                        byte[] bytesToWrite = contentToSave.getBytes("UTF-8");
-
-                        fileOutputStream.write(bytesToWrite);
-                        fileOutputStream.flush();
-                        fileOutputStream.close();
-
+                    OutputStream output = Extension.mainActivity.getContentResolver()
+                        .openOutputStream(uri);
+                    if (output != null) {
+                        output.write(contentToSave.getBytes("UTF-8"));
+                        output.flush();
+                        output.close();
                         contentToSave = "";
                         notifyCallback("onFileSaved", new Object[] { saveFileName });
                     }
@@ -138,22 +164,19 @@ public class FileUtils extends Extension {
             @Override
             public void run() {
                 try {
-                    InputStream inputStream = Extension.mainActivity.getContentResolver().openInputStream(uri);
-                    ByteArrayOutputStream byteBuffer = new ByteArrayOutputStream();
+                    InputStream input = Extension.mainActivity.getContentResolver()
+                        .openInputStream(uri);
+                    ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+                    byte[] chunk = new byte[1024];
+                    int length;
+                    while ((length = input.read(chunk)) != -1)
+                        buffer.write(chunk, 0, length);
+                    input.close();
 
-                    byte[] buffer = new byte[1024];
-                    int len;
-                    while ((len = inputStream.read(buffer)) != -1) {
-                        byteBuffer.write(buffer, 0, len);
-                    }
-
-                    final String fileContent = new String(byteBuffer.toByteArray(), "UTF-8");
-                    final String fileName = "file.json";
-
-                    notifyCallback("onFileSelected", new Object[] { fileContent, fileName });
-
-                    inputStream.close();
-                    byteBuffer.close();
+                    String content = new String(buffer.toByteArray(), "UTF-8");
+                    String name = getDisplayName(uri);
+                    notifyCallback("onFileSelected", new Object[] { content, name });
+                    buffer.close();
                 } catch (Exception e) {
                     e.printStackTrace();
                     notifyCallback("onFileError", new Object[] {});
@@ -162,16 +185,57 @@ public class FileUtils extends Extension {
         }).start();
     }
 
+    private static void readImageFromUri(final Uri uri) {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    InputStream input = Extension.mainActivity.getContentResolver()
+                        .openInputStream(uri);
+                    ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+                    byte[] chunk = new byte[4096];
+                    int length;
+                    while ((length = input.read(chunk)) != -1)
+                        buffer.write(chunk, 0, length);
+                    input.close();
+
+                    String encoded = Base64.encodeToString(buffer.toByteArray(), Base64.NO_WRAP);
+                    notifyCallback("onImageSelected",
+                        new Object[] { encoded, getDisplayName(uri) });
+                    buffer.close();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    notifyCallback("onImageError", new Object[] {});
+                }
+            }
+        }).start();
+    }
+
+    private static String getDisplayName(Uri uri) {
+        Cursor cursor = Extension.mainActivity.getContentResolver().query(
+            uri, null, null, null, null);
+        if (cursor != null) {
+            int index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+            if (cursor.moveToFirst() && index >= 0) {
+                String name = cursor.getString(index);
+                cursor.close();
+                return name != null ? name : "selected-file";
+            }
+            cursor.close();
+        }
+        return "selected-file";
+    }
+
     private static void notifyCallback(final String method, final Object[] args) {
         final org.haxe.lime.HaxeObject callback = callbackObject;
-        if (callback == null) return;
+        if (callback == null)
+            return;
 
         Extension.callbackHandler.post(new Runnable() {
             @Override
             public void run() {
-                if (callbackObject == callback) {
+                if (callbackObject == callback)
                     callback.call(method, args);
-                }
             }
         });
     }
@@ -179,28 +243,22 @@ public class FileUtils extends Extension {
     public static boolean downloadFile(String fileURL, String savePath) {
         try {
             URL url = new URL(fileURL);
-            HttpURLConnection httpConn = (HttpURLConnection) url.openConnection();
-            httpConn.setRequestProperty("User-Agent", "Mozilla/5.0");
-            httpConn.setInstanceFollowRedirects(true);
+            HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+            connection.setRequestProperty("User-Agent", "Mozilla/5.0");
+            connection.setInstanceFollowRedirects(true);
 
-            int responseCode = httpConn.getResponseCode();
-
-            if (responseCode == HttpURLConnection.HTTP_OK) {
-                InputStream inputStream = httpConn.getInputStream();
-                FileOutputStream outputStream = new FileOutputStream(savePath);
-
-                byte[] buffer = new byte[4096];
-                int bytesRead = -1;
-                while ((bytesRead = inputStream.read(buffer)) != -1) {
-                    outputStream.write(buffer, 0, bytesRead);
-                }
-
-                outputStream.close();
-                inputStream.close();
+            if (connection.getResponseCode() == HttpURLConnection.HTTP_OK) {
+                InputStream input = connection.getInputStream();
+                FileOutputStream output = new FileOutputStream(savePath);
+                byte[] chunk = new byte[4096];
+                int length;
+                while ((length = input.read(chunk)) != -1)
+                    output.write(chunk, 0, length);
+                output.close();
+                input.close();
                 return true;
-            } else {
-                return false;
             }
+            return false;
         } catch (Exception e) {
             e.printStackTrace();
             return false;
