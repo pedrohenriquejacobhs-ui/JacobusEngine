@@ -13,6 +13,12 @@ workflow dispatches. The APK is published as the `JacobusEngine-Android-0.1.0-al
 workflow artifact. This build omits Discord Rich Presence because its Android
 RPC library is not publicly available; Lua and HScript remain enabled.
 
+Android stores mods, backups and edited sprites in the app-private files
+directory and does not request shared-storage or media permissions. The sprite
+editor imports PNG, JPG and WebP through Android's document picker, which grants
+access only to the image selected by the user. The Galaxy A01 is the target
+device; the APK is not restricted to that model.
+
 The mobile adaptation's latest published release checked for this milestone is
 `1.0.0-beta` (2026-10-22); no later stable release was found.
 
@@ -27,8 +33,8 @@ The master editor menu includes:
   banner import, custom-week deletion and original-week restoration controls.
 
 Imported images are decoded through Android's native document picker and saved
-outside the original assets. Original asset restoration is available through
-`OriginalAssetBackup.hx`.
+in app-private storage, separately from bundled assets. Original asset
+restoration is available through `OriginalAssetBackup.hx`.
 
 ---
 
