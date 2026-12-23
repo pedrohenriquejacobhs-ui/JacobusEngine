@@ -12,6 +12,7 @@ import android.util.Base64;
 import org.haxe.extension.Extension;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -30,6 +31,17 @@ public class FileUtils extends Extension {
     private static String contentToSave = "";
     private static String saveFileName = "";
     public static org.haxe.lime.HaxeObject callbackObject;
+
+    public static String getAppStorageDirectory() {
+        Activity activity = Extension.mainActivity;
+        if (activity == null)
+            throw new IllegalStateException("Android activity is not available.");
+
+        File directory = activity.getExternalFilesDir(null);
+        if (directory == null)
+            directory = activity.getFilesDir();
+        return directory.getAbsolutePath();
+    }
 
     public static void saveFile(final String fileName, final String data,
                                 final org.haxe.lime.HaxeObject callback) {

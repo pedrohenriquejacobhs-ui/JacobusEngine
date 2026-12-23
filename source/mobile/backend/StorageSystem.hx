@@ -1,7 +1,5 @@
 package mobile.backend;
 
-import lime.app.Application;
-
 import haxe.io.Path;
 import haxe.io.Bytes;
 
@@ -11,11 +9,7 @@ import lime.utils.Assets as LimeAssets;
 import mobile.backend.utils.PopUp;
 
 #if android
-import androidmanager.os.Environment;
-import androidmanager.tools.PermissionUtils;
-import androidmanager.os.Build.VERSION;
-import androidmanager.os.Build.VERSION_CODES;
-import androidmanager.content.Interface;
+import lime.system.JNI;
 #end
 
 #if sys
@@ -30,30 +24,21 @@ using StringTools;
  */
 class StorageSystem
 {
-	private static var folderName(get, never):String;
-	
-	private static function get_folderName():String
-	{
-		return Application.current.meta.get('file');
-	}
-	
-	private static var packageName(get, never):String;
-	
-	private static function get_packageName():String
-	{
-		return Application.current.meta.get('packageName');
-	}
-	
+	#if android
+	private static var getPrivateDirectory = JNI.createStaticMethod(
+		'mobile.backend.java.FileUtils',
+		'getAppStorageDirectory',
+		'()Ljava/lang/String;'
+	);
+	#end
+
 	/**
 	 * Returns the base storage directory path.
 	 */
 	public static function getDirectory():String
 	{
 		#if android
-		if (VERSION.SDK_INT >= VERSION_CODES.R)
-			return Environment.getExternalStorageDirectory() + '/.' + folderName + '/';
-		else
-			return '/storage/emulated/0/.' + folderName + '/';
+		return getPrivateDirectory() + '/';
 		#elseif ios
 		return haxe.io.Path.addTrailingSlash(lime.system.System.documentsDirectory);
 		#else
@@ -67,10 +52,7 @@ class StorageSystem
 	public static function getAssetsDirectory():String
 	{
 		#if android
-		if (VERSION.SDK_INT >= VERSION_CODES.R)
-			return Environment.getExternalStorageDirectory() + '/Android/media/' + packageName + '/';
-		else
-			return '/storage/emulated/0/Android/media/' + packageName + '/';
+		return getDirectory() + 'storage/';
 		#elseif ios
 		return haxe.io.Path.addTrailingSlash(lime.system.System.documentsDirectory);
 		#else
@@ -79,36 +61,11 @@ class StorageSystem
 	}
 	
 	/**
-	 * Requests Android storage permissions and verifies external assets.
-	 * @return Bool Returns TRUE if the game boot should halt (permissions pending or full extract), FALSE if ready to play.
+	 * Initializes private app storage and verifies bundled assets without requesting storage permissions.
+	 * @return Bool Returns TRUE while a first-run asset extraction is being shown, otherwise FALSE.
 	 */
-	public static function getPermissions():Bool
+	public static function initializeStorage():Bool
 	{
-		#if android
-		if (VERSION.SDK_INT >= VERSION_CODES.TIRAMISU)
-		{
-			PermissionUtils.requestPermissions([
-				'READ_MEDIA_IMAGES',
-				'READ_MEDIA_VIDEO',
-				'READ_MEDIA_AUDIO',
-				'READ_MEDIA_VISUAL_USER_SELECTED'
-			]);
-		}
-		else
-		{
-			PermissionUtils.requestPermissions(['READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE']);
-		}
-		
-		if (VERSION.SDK_INT >= VERSION_CODES.R)
-		{
-			if (!Environment.isExternalStorageManager()) 
-			{
-				Interface.requestSetting('MANAGE_APP_ALL_FILES_ACCESS_PERMISSION');
-				return true;
-			}
-		}
-		#end
-		
 		#if mobile
 		try
 		{

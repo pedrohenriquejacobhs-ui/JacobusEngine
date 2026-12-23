@@ -71,7 +71,7 @@ class Main extends Sprite
 		#end
 		
 		#if mobile
-		StorageSystem.getPermissions();
+		StorageSystem.initializeStorage();
 		FlxG.signals.preUpdate.add(function() 
 		{
 			MobileUtil.updateInputMethod();
