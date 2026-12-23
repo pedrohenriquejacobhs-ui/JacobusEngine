@@ -34,7 +34,7 @@ jobs:
           mkdir -p "$HOME/haxelib"
           haxelib setup "$HOME/haxelib"
           sh ./setup/mobile.sh
-          haxelib git hxcpp https://github.com/FunkinCrew/hxcpp main
+          haxelib git hxcpp https://github.com/FunkinCrew/hxcpp funkin
           haxelib run lime rebuild hxcpp --quiet
 
       - name: Configure Android SDK
